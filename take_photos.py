@@ -22,6 +22,13 @@ if not cap.isOpened():
     print(f'无法打开摄像头: {camera_device}')
     raise SystemExit(1)
 
+print('拍摄提示:')
+print('  - 鱼眼标定至少需要 10 张有效图片')
+print('  - 棋盘格依次放在画面中心、左上、右上、左下、右下和边缘')
+print('  - 每张改变倾斜角度和距离，确保四个象限都有角点')
+print('  - 避免反光、模糊和过曝')
+print('  - 按 s 保存，按 q 退出')
+
 while cap.isOpened():
     ret, frame = cap.read()
     if not ret:
@@ -35,7 +42,7 @@ while cap.isOpened():
     if key == ord('s'):
         image_path = f'./photos/calibration_image{photo_count}.jpg'
         if cv2.imwrite(image_path, frame):
-            print(f'已保存图片: {image_path}')
+            print(f'已保存图片: {image_path} (第 {photo_count + 1} 张)')
         else:
             print(f'保存失败: {image_path}')
         photo_count += 1

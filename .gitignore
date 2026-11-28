@@ -1,5 +1,6 @@
 # Python
 __pycache__/
+.pytest_cache/
 *.py[cod]
 *$py.class
 *.so
@@ -48,6 +49,6 @@ data/*.bmp
 
 
 
-
+/.codeartsdoer
 
 /.history/

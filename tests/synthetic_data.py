@@ -114,6 +114,58 @@ def build_pinhole_dataset():
     return objp, image_points
 
 
+def build_stereo_dataset(model):
+    """返回左右针孔/鱼眼角点以及已知的右相机外参。"""
+    if model == 'fisheye':
+        camera_matrix, distortion = FISHEYE_CAMERA_MATRIX, FISHEYE_DISTORTION
+        image_size = FISHEYE_IMAGE_SIZE
+        project = cv2.fisheye.projectPoints
+    else:
+        camera_matrix, distortion = PINHOLE_CAMERA_MATRIX, PINHOLE_DISTORTION
+        image_size = PINHOLE_IMAGE_SIZE
+        project = cv2.projectPoints
+
+    stereo_rotation, _ = cv2.Rodrigues(np.array([0.001, -0.008, 0.002], dtype=np.float64))
+    stereo_translation = np.array([[-0.20], [0.003], [0.001]], dtype=np.float64)
+    objp = create_object_points(PATTERN_SIZE, SQUARE_SIZE)
+    center = _board_center()
+    left_points, right_points = [], []
+
+    for rvec, target in _poses():
+        board_rotation, _ = cv2.Rodrigues(np.asarray(rvec, dtype=np.float64))
+        left_translation = np.asarray(target, dtype=np.float64).reshape(3, 1) - board_rotation @ center.reshape(3, 1)
+        right_rotation = stereo_rotation @ board_rotation
+        right_rvec, _ = cv2.Rodrigues(right_rotation)
+        right_translation = stereo_rotation @ left_translation + stereo_translation
+        if model == 'fisheye':
+            left, _ = project(
+                np.asarray(objp, dtype=np.float64).reshape(-1, 1, 3),
+                np.asarray(rvec, dtype=np.float64).reshape(3, 1),
+                left_translation,
+                camera_matrix,
+                distortion
+            )
+            right, _ = project(
+                np.asarray(objp, dtype=np.float64).reshape(-1, 1, 3),
+                right_rvec,
+                right_translation,
+                camera_matrix,
+                distortion
+            )
+        else:
+            left, _ = project(objp, np.asarray(rvec, dtype=np.float64).reshape(3, 1), left_translation,
+                              camera_matrix, distortion)
+            right, _ = project(objp, right_rvec, right_translation, camera_matrix, distortion)
+
+        left = np.asarray(left, dtype=np.float64).reshape(-1, 2)
+        right = np.asarray(right, dtype=np.float64).reshape(-1, 2)
+        if _is_inside(left, image_size) and _is_inside(right, image_size):
+            left_points.append(left.reshape(-1, 1, 2))
+            right_points.append(right.reshape(-1, 1, 2))
+
+    return objp, left_points, right_points, stereo_rotation, stereo_translation
+
+
 def make_chessboard_image(cols=12, rows=9, square_pixels=50):
     """生成无畸变棋盘格图像"""
     image = np.full((rows * square_pixels, cols * square_pixels), 255, dtype=np.uint8)

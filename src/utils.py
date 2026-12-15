@@ -55,6 +55,38 @@ def load_images(data_dir):
     return images
 
 
+def load_stereo_pairs(data_dir):
+    """读取 left/、right/ 子目录中按文件主名配对的图片。"""
+    left_dir = Path(data_dir) / 'left'
+    right_dir = Path(data_dir) / 'right'
+    if not left_dir.is_dir() or not right_dir.is_dir():
+        raise ValueError(f"双目输入目录必须同时包含 {left_dir} 和 {right_dir}")
+
+    def index_images(directory):
+        images, paths = load_images_with_paths(directory)
+        indexed = {}
+        for image, path in zip(images, paths):
+            if path.stem in indexed:
+                raise ValueError(f"图片主名重复，无法配对: {path.stem}")
+            indexed[path.stem] = (image, path)
+        return indexed
+
+    left = index_images(left_dir)
+    right = index_images(right_dir)
+    if left.keys() != right.keys():
+        left_only = sorted(left.keys() - right.keys())
+        right_only = sorted(right.keys() - left.keys())
+        raise ValueError(f"左右图片主名不匹配；仅左侧: {left_only}；仅右侧: {right_only}")
+
+    names = sorted(left)
+    return (
+        [left[name][0] for name in names],
+        [left[name][1] for name in names],
+        [right[name][0] for name in names],
+        [right[name][1] for name in names]
+    )
+
+
 def find_chessboard_corners(images, pattern_size=(8, 6), method="classic", return_meta=False):
     """
     在标定图片中查找棋盘格角点

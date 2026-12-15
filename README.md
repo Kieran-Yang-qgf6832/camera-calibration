@@ -11,6 +11,7 @@
 ├── src/
 │   ├── calibration.py        # 针孔模型标定
 │   ├── fisheye_calibration.py# 鱼眼模型标定
+│   ├── stereo_calibration.py # 双目外参与极线校正
 │   ├── utils.py              # 图片加载、角点检测、数据校验
 │   └── visualize.py          # 结果可视化与报告
 ├── tests/                    # 合成数据自动化测试
@@ -57,11 +58,31 @@ python main.py --model pinhole
 python main.py --model fisheye
 ```
 
+### 双目相机
+
+输入目录下创建 `left/`、`right/` 两个子目录，左右图像使用相同文件主名（扩展名可以不同），并保证每张棋盘格图像左右同步拍摄：
+
+```text
+data/stereo/
+├── left/   # 0001.jpg, 0002.jpg, ...
+└── right/  # 0001.png, 0002.png, ...
+```
+
+运行针孔或鱼眼双目标定：
+
+```bash
+python main.py --stereo --input data/stereo --output output/stereo
+python main.py --stereo --model fisheye --input data/stereo --output output/stereo_fisheye
+```
+
+仅匹配左右均检测到角点的同名图片。针孔至少需要 3 对，鱼眼至少 10 对且左右分别满足四象限覆盖；左右及所有有效图片分辨率须一致。左右相机先分别标定，随后固定内参估计双目外参。
+
 ### 常用参数
 
 | 参数 | 默认值 | 说明 |
 |---|---|---|
 | `--model` | `pinhole` | `pinhole` 或 `fisheye` |
+| `--stereo` | 关闭 | 双目标定，输入目录需包含 `left/`、`right/` 子目录 |
 | `--input` | `data/` | 标定图片目录 |
 | `--output` | `output/` | 结果输出目录 |
 | `--pattern` | `11 8` | 棋盘格内角点数量（宽 高） |
@@ -127,6 +148,10 @@ python main.py --model fisheye --input data/fisheye --output output/fisheye_came
 - `output/corners_fisheye_XX.jpg`
 - `output/undistort_sample_fisheye.jpg`
 
+### 双目模式
+
+针孔结果写入 `stereo_calibration_result.json`、`stereo_calibration_report.txt` 和 `stereo_rectified_sample.jpg`；鱼眼结果使用 `_fisheye` 后缀。结果目录另含 `left/`、`right/` 两个子目录，各自保存完整单目标定产物。双目 JSON 包含左右相机内参、畸变、`R/T/E/F`、校正矩阵 `R1/R2/P1/P2/Q`、基线、RMS 和验收状态；校正示例图左右并排并叠加水平参考线。RMS 超过 1.0 像素仍保存结果并发出警告。
+
 ### JSON 主要字段
 
 | 字段 | 说明 |
@@ -167,6 +192,8 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest
 - 鱼眼标定能恢复内参，内参相对误差 < 0.1%，RMS < 0.01 像素
 - 针孔标定仍可正常运行，JSON 中 `model=pinhole`
 - `findChessboardCornersSB` 的结果经过反转后与经典检测顺序一致
+- 针孔与鱼眼双目标定能恢复合成数据的已知相对位姿，并生成可用校正映射
+- 双目左右图按同名配对，缺失配对会明确报错
 
 ### 真实鱼眼验收
 

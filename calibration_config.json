@@ -1,0 +1,27 @@
+{
+  "pattern_size": [
+    11,
+    8
+  ],
+  "square_size": 4,
+  "resolution": [
+    1280,
+    720
+  ],
+  "mono_device": "/dev/video4",
+  "stereo_left_device": null,
+  "stereo_right_device": null,
+  "capture": {
+    "stable_frames": 8,
+    "stability_max_corner_jitter_px": 1.5,
+    "sharpness_min_variance": 35,
+    "pose_center_fraction": 0.08,
+    "pose_scale_fraction": 0.12,
+    "pose_angle_degrees": 10,
+    "initial_pinhole_images": 30,
+    "initial_fisheye_images": 10,
+    "retry_increment": 10,
+    "max_images": 100,
+    "camera_read_timeout_seconds": 3
+  }
+}

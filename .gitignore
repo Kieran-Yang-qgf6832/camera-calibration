@@ -25,6 +25,7 @@ share/python-wheels/
 MANIFEST
 
 # Virtual Environment
+.venv/
 venv/
 env/
 ENV/
@@ -41,6 +42,7 @@ venv.bak/
 
 # Project specific
 output/
+runs/
 data/*.jpg
 data/*.png
 data/*.jpeg

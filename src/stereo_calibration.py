@@ -77,7 +77,10 @@ class StereoCalibrator:
                     flags=cv2.fisheye.CALIB_FIX_INTRINSIC,
                     criteria=criteria
                 )
-                error, _, _, _, _, rotation, translation = result
+                # fisheye.stereoCalibrate 返回 (rms, K1, D1, K2, D2, R, T, rvecs, tvecs)
+                error, _, _, _, _, rotation, translation = result[:7]
+                rotation = np.asarray(rotation, dtype=np.float64).reshape(3, 3)
+                translation = np.asarray(translation, dtype=np.float64).reshape(3, 1)
                 skew_translation = np.array([
                     [0.0, -translation[2, 0], translation[1, 0]],
                     [translation[2, 0], 0.0, -translation[0, 0]],
